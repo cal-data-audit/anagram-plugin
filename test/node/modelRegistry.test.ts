@@ -69,6 +69,16 @@ describe("the detector model registry", () => {
     expect(entries.find((e) => e.id === entry.id)!.label).toBe("renamed");
   });
 
+  it("keeps an entry added from a foreign Hugging Face repository", async () => {
+    const foreign = other();
+    foreign.label = "acme-detector";
+    foreign.release = { ...foreign.release, repository: "acme/detector" };
+    expect(validRelease(foreign.release)).toBe(true);
+    await addRegistryEntry(foreign);
+    const entries = await listRegistryEntries();
+    expect(entries.find((e) => e.id === foreign.id)?.release.repository).toBe("acme/detector");
+  });
+
   it("drops stored entries that no longer validate, then keeps the pinned release", async () => {
     const bad = {
       id: "2026-11-28-0.8b-qwen3.5_research@badbadbadbadbadbadbadbadbadbadbadbadbad",

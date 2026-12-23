@@ -2327,17 +2327,53 @@
     "message": "当前模型",
     "description": "设置中检测器模型切换器的标签。"
   },
-  "modelRegistryAddLabel": {
-    "message": "添加模型",
-    "description": "设置中用于粘贴 detector-release.json 模型清单的文本框标签。"
+  "modelRegistrySearchLabel": {
+    "message": "在 Hugging Face 上查找模型",
+    "description": "设置中搜索 Hugging Face 模型目录的搜索框标签。"
   },
-  "modelRegistryAdd": {
-    "message": "添加到模型注册表",
-    "description": "设置中把粘贴的清单加入模型注册表的按钮。"
+  "modelRegistrySearchPlaceholder": {
+    "message": "所有者/名称",
+    "description": "模型搜索框的占位提示。"
   },
-  "modelRegistryBadManifest": {
-    "message": "这不是有效的 detector-release.json 模型清单。",
-    "description": "粘贴的清单不符合引擎接受的检测器时显示的设置状态。"
+  "modelRegistrySearch": {
+    "message": "搜索",
+    "description": "执行 Hugging Face 模型搜索的设置按钮。"
+  },
+  "modelRegistryNoResults": {
+    "message": "没有匹配的公共模型仓库。",
+    "description": "Hugging Face 模型搜索无结果时显示的设置状态。"
+  },
+  "modelRegistrySearchFailed": {
+    "message": "搜索失败；请重试。",
+    "description": "Hugging Face 模型搜索出错时显示的设置状态。"
+  },
+  "modelRegistryCardAdd": {
+    "message": "下载并添加",
+    "description": "Hugging Face 搜索结果卡片上解析、下载并注册模型的按钮。"
+  },
+  "modelRegistryDownloads": {
+    "message": "$1 次下载",
+    "description": "Hugging Face 搜索结果上显示的下载次数；$1 是数字。"
+  },
+  "modelRegistryAddHfLabel": {
+    "message": "或按 Hugging Face 链接添加",
+    "description": "接受 Hugging Face 模型链接的输入框标签。"
+  },
+  "modelRegistryAddHfPlaceholder": {
+    "message": "所有者/名称或 https://huggingface.co/所有者/名称",
+    "description": "Hugging Face 模型链接输入框的占位提示。"
+  },
+  "modelRegistryAddHf": {
+    "message": "添加",
+    "description": "按粘贴的 Hugging Face 链接添加模型的设置按钮。"
+  },
+  "modelRegistryBadHfLink": {
+    "message": "这不是 Hugging Face 模型链接。",
+    "description": "粘贴的链接不是所有者/名称或 huggingface.co 地址时显示的设置状态。"
+  },
+  "modelRegistryNotRelease": {
+    "message": "$1 没有有效的检测器发布。",
+    "description": "仓库的默认发布不符合检测器校验器时显示的设置状态；$1 是仓库 id。"
   },
   "modelRegistryAdded": {
     "message": "已添加 $1。",

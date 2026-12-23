@@ -137,9 +137,13 @@ describe("starting it from the background", () => {
     const request = vi.fn(async () => ok);
     browserWith({ "state.json": JSON.stringify({ pending_release: release, verified }) });
     expect(await startSetupByItself(request)).toBe("not_wanted");
+    // A well-formed foreign repository with a matching manifest is now a valid saved release;
+    // only a malformed repository id is unreadable.
     browserWith({ "state.json": JSON.stringify({ release: { ...release, repository: "other/repo" } }) });
+    expect(await startSetupByItself(request)).toBe("started");
+    browserWith({ "state.json": JSON.stringify({ release: { ...release, repository: "other" } }) });
     expect(await startSetupByItself(request)).toBe("unreadable");
-    expect(request).not.toHaveBeenCalled();
+    expect(request).toHaveBeenCalledTimes(1);
   });
 
   it("asks for nothing while the browser asks to save data, or without room", async () => {

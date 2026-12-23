@@ -3031,17 +3031,53 @@
     "message": "Active model",
     "description": "Settings label for the detector model switcher."
   },
-  "modelRegistryAddLabel": {
-    "message": "Add a model",
-    "description": "Settings label for the textarea that accepts a detector-release.json model manifest."
+  "modelRegistrySearchLabel": {
+    "message": "Find a model on Hugging Face",
+    "description": "Settings label for the search box that queries the Hugging Face model catalog."
   },
-  "modelRegistryAdd": {
-    "message": "Add model to registry",
-    "description": "Settings button that adds the pasted manifest to the model registry."
+  "modelRegistrySearchPlaceholder": {
+    "message": "owner/name",
+    "description": "Placeholder for the model search box."
   },
-  "modelRegistryBadManifest": {
-    "message": "That is not a valid detector-release.json model manifest.",
-    "description": "Settings status shown when the pasted manifest does not match the detectors the engines accept."
+  "modelRegistrySearch": {
+    "message": "Search",
+    "description": "Settings button that runs the Hugging Face model search."
+  },
+  "modelRegistryNoResults": {
+    "message": "No public matching model repositories.",
+    "description": "Settings status when the Hugging Face model search matches nothing."
+  },
+  "modelRegistrySearchFailed": {
+    "message": "Search failed; try again.",
+    "description": "Settings status when the Hugging Face model search errors."
+  },
+  "modelRegistryCardAdd": {
+    "message": "Download & add",
+    "description": "Button on a Hugging Face search result that resolves, downloads and registers the model."
+  },
+  "modelRegistryDownloads": {
+    "message": "$1 downloads",
+    "description": "Download count shown on a Hugging Face search result; $1 is the number."
+  },
+  "modelRegistryAddHfLabel": {
+    "message": "Or add by Hugging Face link",
+    "description": "Settings label for the input that accepts a Hugging Face model link."
+  },
+  "modelRegistryAddHfPlaceholder": {
+    "message": "owner/name or https://huggingface.co/owner/name",
+    "description": "Placeholder for the Hugging Face model link input."
+  },
+  "modelRegistryAddHf": {
+    "message": "Add",
+    "description": "Settings button that adds a model from a pasted Hugging Face link."
+  },
+  "modelRegistryBadHfLink": {
+    "message": "That is not a Hugging Face model link.",
+    "description": "Settings status when a pasted link is not an owner/name or huggingface.co address."
+  },
+  "modelRegistryNotRelease": {
+    "message": "$1 has no valid detector release.",
+    "description": "Settings status when a repository's default release does not pass the detector validators; $1 is the repository id."
   },
   "modelRegistryAdded": {
     "message": "Added $1.",
