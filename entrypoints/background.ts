@@ -1,6 +1,6 @@
 import { toolbarBadge, type BadgeApi } from "../lib/ui/toolbarBadge";
 import { nativeSetupRelease } from "../lib/backend/engineChoice";
-import { defaultRelease, listDetectorReleases, resolveDetectorRelease, setupCatalog } from "../lib/detectorReleases";
+import { defaultRelease, detectorRepo, listDetectorReleases, resolveDetectorRelease, setupCatalog } from "../lib/detectorReleases";
 // entrypoints/background.ts — MV3 service worker.
 // Registers a SINGLE runtime.onMessage listener SYNCHRONOUSLY at top level (MV3 wakes the
 // worker by re-running this registration). It routes SCORE_BATCH → router.handle, answers
@@ -370,8 +370,8 @@ export default defineBackground(() => {
       try {
         const setup = (message as { setup?: boolean }).setup === true;
         const signal=AbortSignal.timeout(setup ? 6000 : 30000);
-        if (setup) return {ok:true,value:await setupCatalog(signal)};
-        return {ok:true,value:ref ? await resolveDetectorRelease(ref,signal) : await listDetectorReleases(signal)};
+        if (setup) return {ok:true,value:await setupCatalog(detectorRepo, signal)};
+        return {ok:true,value:ref ? await resolveDetectorRelease(ref,signal,undefined,detectorRepo) : await listDetectorReleases(detectorRepo, signal)};
       } catch {return {ok:false};}
     }
     if (raw?.action === NATIVE_MESSAGE || raw?.action === NATIVE_UNINSTALL) {
