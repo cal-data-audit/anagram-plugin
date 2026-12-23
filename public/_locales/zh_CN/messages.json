@@ -2323,6 +2323,30 @@
   "detectorFiles": {
     "message": "在 Hugging Face 上查看"
   },
+  "modelRegistryLabel": {
+    "message": "当前模型",
+    "description": "设置中检测器模型切换器的标签。"
+  },
+  "modelCatalogLabel": {
+    "message": "模型浏览器",
+    "description": "设置中精选检测器模型列表的标题。"
+  },
+  "modelCatalogDownload": {
+    "message": "下载",
+    "description": "解析、下载并注册精选检测器模型的按钮。"
+  },
+  "modelCatalogDownloading": {
+    "message": "下载中…",
+    "description": "精选检测器模型行在下载进行时按钮上的文字。"
+  },
+  "modelCatalogAdded": {
+    "message": "已添加",
+    "description": "精选检测器模型行已加入注册表后按钮的状态。"
+  },
+  "modelRegistryNotRelease": {
+    "message": "$1 没有有效的检测器发布。",
+    "description": "仓库的发布不符合检测器校验器时显示的设置状态；$1 是仓库 id。"
+  },
   "statsResearchOptions": {
     "message": "研究选项",
     "description": "Group label for detailed reading and research presets."

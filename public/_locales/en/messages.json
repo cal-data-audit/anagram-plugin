@@ -3027,6 +3027,30 @@
     "message": "View on Hugging Face",
     "description": "Link to the selected detector revision on Hugging Face."
   },
+  "modelRegistryLabel": {
+    "message": "Active model",
+    "description": "Settings label for the detector model switcher."
+  },
+  "modelCatalogLabel": {
+    "message": "Model browser",
+    "description": "Settings heading for the curated list of detector models."
+  },
+  "modelCatalogDownload": {
+    "message": "Download",
+    "description": "Button that resolves, downloads and registers a curated detector model."
+  },
+  "modelCatalogDownloading": {
+    "message": "Downloading…",
+    "description": "Button on a curated detector model row while its download runs."
+  },
+  "modelCatalogAdded": {
+    "message": "Added",
+    "description": "Button state on a curated detector model row once it is in the registry."
+  },
+  "modelRegistryNotRelease": {
+    "message": "$1 has no valid detector release.",
+    "description": "Settings status when a repository's release does not pass the detector validators; $1 is the repository id."
+  },
   "statsResearchOptions": {
     "message": "Research options",
     "description": "Group label for detailed reading and research presets."

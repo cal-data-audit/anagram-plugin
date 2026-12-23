@@ -121,7 +121,12 @@ describe("dated detector releases", () => {
     expect(validRelease(saved)).toBe(false);
     expect(restoreRelease(saved)).toEqual(defaultRelease);
     expect(() => restoreRelease({ ...saved, files: [] })).toThrow();
-    expect(() => restoreRelease({ ...saved, repository: "other/repo" })).toThrow();
+    // A well-formed foreign repository is a valid manifest source; only a malformed id
+    // or a manifest whose files do not match keeps a saved value from restoring.
+    const foreign = restoreRelease({ ...defaultRelease, repository: "acme/detector" });
+    expect(foreign.repository).toBe("acme/detector");
+    expect(validRelease(foreign)).toBe(true);
+    expect(() => restoreRelease({ ...defaultRelease, repository: ":not/a-repo" })).toThrow();
     const base = "https://huggingface.co/cal-data-audit/anagram-detector";
     expect(detectorRevisionUrl(saved.revision)).toBe(`${base}/tree/${defaultRelease.revision}`);
     expect(pinnedFiles("fp32", restoreRelease(saved)).map(f => f.url)).toEqual(
@@ -178,7 +183,10 @@ describe("dated detector releases", () => {
     );
     expect(await resolveDetectorRelease(defaultRelease)).toEqual(defaultRelease);
     expect(validRelease(defaultRelease)).toBe(true);
-    expect(validRelease({ ...defaultRelease, repository: "other/repo" })).toBe(false);
+    // A well-formed foreign repository is accepted; a malformed id and a wrong file set are not.
+    expect(validRelease({ ...defaultRelease, repository: "acme/detector" })).toBe(true);
+    expect(validRelease({ ...defaultRelease, repository: "acme" })).toBe(false);
+    expect(validRelease({ ...defaultRelease, repository: ":bad/name" })).toBe(false);
     expect(
       validRelease({
         ...defaultRelease,
@@ -186,6 +194,33 @@ describe("dated detector releases", () => {
       }),
     ).toBe(false);
     expect(releaseName("2026-12-01-400m/../../main")).toBe(false);
+  });
+  it("builds per-repository URLs and pins a foreign repository's release", async () => {
+    const meta = metadata["config.json"], cfg = metadata["backbone/config.json"], crf = metadata["crf.json"];
+    const release = "2026-12-01-200m-ettin_research", revision = "a".repeat(40);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (url.includes("/api/models/")) return Response.json({
+          sha: revision,
+          siblings: defaultRelease.files.map(f => ({
+            rfilename: f.path, size: f.size_bytes, lfs: { sha256: f.sha256 },
+          })),
+        });
+        if (url.endsWith("/backbone/config.json")) return Response.json(cfg);
+        if (url.endsWith("/config.json")) return Response.json(meta);
+        if (url.endsWith("/crf.json")) return Response.json(crf);
+        throw new Error(`unexpected asset request: ${url}`);
+      }),
+    );
+    const pin = await resolveDetectorRelease({ release, revision }, undefined, undefined, "acme/detector");
+    expect(pin.repository).toBe("acme/detector");
+    expect(pin.release).toBe(release);
+    expect(validRelease(pin)).toBe(true);
+    expect(pinnedFiles("fp32", pin).map(f => f.url)).toEqual(
+      pin.files.map(f => `https://huggingface.co/acme/detector/resolve/${revision}/${f.path}`),
+    );
+    expect(detectorRevisionUrl(revision, "acme/detector")).toBe(`https://huggingface.co/acme/detector/tree/${revision}`);
   });
   it("keeps three-class verdicts and historical reading statistics distinct", () => {
     const r = { id: "p", bucket: 1, probs: [0, 1, 0], score: 0.5 };
