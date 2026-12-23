@@ -2323,6 +2323,26 @@
   "detectorFiles": {
     "message": "在 Hugging Face 上查看"
   },
+  "modelRegistryLabel": {
+    "message": "当前模型",
+    "description": "设置中检测器模型切换器的标签。"
+  },
+  "modelRegistryAddLabel": {
+    "message": "添加模型",
+    "description": "设置中用于粘贴 detector-release.json 模型清单的文本框标签。"
+  },
+  "modelRegistryAdd": {
+    "message": "添加到模型注册表",
+    "description": "设置中把粘贴的清单加入模型注册表的按钮。"
+  },
+  "modelRegistryBadManifest": {
+    "message": "这不是有效的 detector-release.json 模型清单。",
+    "description": "粘贴的清单不符合引擎接受的检测器时显示的设置状态。"
+  },
+  "modelRegistryAdded": {
+    "message": "已添加 $1。",
+    "description": "把模型加入注册表后显示的设置状态；$1 是模型的发布名称。"
+  },
   "statsResearchOptions": {
     "message": "研究选项",
     "description": "Group label for detailed reading and research presets."

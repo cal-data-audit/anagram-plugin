@@ -3027,6 +3027,26 @@
     "message": "View on Hugging Face",
     "description": "Link to the selected detector revision on Hugging Face."
   },
+  "modelRegistryLabel": {
+    "message": "Active model",
+    "description": "Settings label for the detector model switcher."
+  },
+  "modelRegistryAddLabel": {
+    "message": "Add a model",
+    "description": "Settings label for the textarea that accepts a detector-release.json model manifest."
+  },
+  "modelRegistryAdd": {
+    "message": "Add model to registry",
+    "description": "Settings button that adds the pasted manifest to the model registry."
+  },
+  "modelRegistryBadManifest": {
+    "message": "That is not a valid detector-release.json model manifest.",
+    "description": "Settings status shown when the pasted manifest does not match the detectors the engines accept."
+  },
+  "modelRegistryAdded": {
+    "message": "Added $1.",
+    "description": "Settings status when a model was added to the registry; $1 is the model's release name."
+  },
   "statsResearchOptions": {
     "message": "Research options",
     "description": "Group label for detailed reading and research presets."

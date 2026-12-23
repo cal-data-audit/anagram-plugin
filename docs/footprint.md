@@ -150,6 +150,7 @@ Nothing is written to `storage.sync` or `storage.managed`. Browser-session stora
 | `engine` | the engine the user chose, `native` or `inbrowser`; unset until the setup page or Settings has one |
 | `engineTier` | browser engine precision, fallback setting and the validated manifest when setup selects a different detector from the one shipped with the extension |
 | `nativeSetupRelease` | the selected detector commit and file checksums used to prepare the local engine installation command |
+| `modelRegistry` | the detector model registry: the pinned release plus any detector-release.json manifests the person added in Settings, each revalidated against the current validators on read |
 | `enabled` | the master switch |
 | `siteOverrides` | per-site on/off rules, as hostnames the user chose |
 | `showHighlights` | whether analyzed text is underlined in place |

@@ -29,6 +29,7 @@ import { ACTIONS } from "../../lib/messaging/protocol";
 import type { CacheCountReply } from "../../lib/messaging/protocol";
 import { mountDetectorPicker } from "../../lib/ui/detectorPicker";
 import { mountEngineCard } from "../../lib/ui/engineCard";
+import { mountModelRegistry } from "../../lib/ui/modelRegistry";
 import { mountSiteAccess } from "../../lib/ui/siteAccess";
 import { mountPdfRows } from "../../lib/ui/pdfRows";
 import { bindToggle } from "../../lib/ui/boundSetting";
@@ -221,6 +222,11 @@ if (contextAlive()) {
 
   const detectorPicker = document.getElementById("detectorPicker")!;
   const updateDetector = mountDetectorPicker(detectorPicker);
+  // The model registry: switch the active detector among the entries the person added, and
+  // add a detector-release.json-shaped manifest. Always available, whichever engine is in use.
+  const modelRegistry = document.getElementById("modelRegistry")!;
+  modelRegistry.hidden = false;
+  mountModelRegistry(modelRegistry);
   mountEngineCard({
     title: document.getElementById("engineLabel")!,
     onUpdate: (engine, reply) => {
