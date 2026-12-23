@@ -1,21 +1,19 @@
 // lib/ui/modelRegistry.ts — the Settings control for the detector model registry: pick the
-// active model from the entries the person added (plus the pinned release), discover a model
-// on Hugging Face and add it by click-download, or add one by pasting its HF link. The switch
-// reaches the engine in use through the existing seam only: the in-browser engine via
-// chooseEngine (which restarts it on the chosen release), the local engine via models.select.
-// No new transport. A repository is addable only when its default release passes the same
-// validators the pinned release does.
+// active model from the entries the person added (plus the pinned release), and add any of a
+// short, curated catalog of detectors by click-download. The switch reaches the engine in use
+// through the existing seam only: the in-browser engine via chooseEngine (which restarts it on
+// the chosen release), the local engine via models.select. No new transport. A catalog entry is
+// addable only when its release passes the same validators the pinned release does.
 import { t } from "../i18n";
 import { readEngine, chooseEngine } from "../backend/engineChoice";
 import { requestComponent } from "../backend/nativeClient";
 import {
   detectorBytes,
-  repositoryFromHfUrl,
-  searchDetectorModels,
   setupCatalog,
   type DetectorRelease,
-  type HubModelSummary,
+  type ReleaseRef,
 } from "../detectorReleases";
+import { catalogKey, catalogRowState, modelCatalog, type ModelCatalogEntry } from "../modelCatalog";
 import { engineTierChoice } from "../webengine/tierStore";
 import {
   addRegistryEntry,
@@ -44,9 +42,8 @@ export async function switchRelease(release: DetectorRelease): Promise<{ ok: boo
   return { ok: false, error: "engineNotSetUp" };
 }
 
-/** A resolved release's total bytes, as compact display text. */
-function formatBytes(release: DetectorRelease): string {
-  const bytes = detectorBytes(release);
+/** A byte count as compact display text. */
+function formatBytes(bytes: number): string {
   if (bytes >= 2 ** 30) return `${(bytes / 2 ** 30).toFixed(1)} GB`;
   if (bytes >= 2 ** 20) return `${Math.round(bytes / 2 ** 20)} MB`;
   return `${Math.round(bytes / 2 ** 10)} KB`;
@@ -66,13 +63,13 @@ function smallButton(kind: string): HTMLButtonElement {
   return b;
 }
 
-/** Resolve a repository's default release, switch to it, and register it in the registry.
+/** Resolve a catalog entry's named release, switch to it, and register it in the registry.
  *  The entry is only written once the engine accepted the release, so the switch and the
  *  store agree; the returned entry's id is what the status line reports the size of. */
-async function downloadAndAdd(repoId: string): Promise<AddOutcome> {
+export async function downloadAndAdd(repoId: string, ref: ReleaseRef): Promise<AddOutcome> {
   let release: DetectorRelease;
   try {
-    const shelf = await setupCatalog(repoId, AbortSignal.timeout(30000));
+    const shelf = await setupCatalog(repoId, ref, AbortSignal.timeout(30000));
     if (!shelf.recommended) return { ok: false, error: t("modelRegistryNotRelease", repoId) };
     release = shelf.recommended;
   } catch {
@@ -86,7 +83,7 @@ async function downloadAndAdd(repoId: string): Promise<AddOutcome> {
     release,
   };
   await addRegistryEntry(entry);
-  return { ok: true, entry, label: `${entryLabel(entry)} · ${formatBytes(release)}` };
+  return { ok: true, entry, label: `${entryLabel(entry)} · ${formatBytes(detectorBytes(release))}` };
 }
 
 export function mountModelRegistry(host: HTMLElement): { refresh(): Promise<void>; destroy(): void } {
@@ -104,53 +101,57 @@ export function mountModelRegistry(host: HTMLElement): { refresh(): Promise<void
   error.setAttribute("role", "status");
   error.className = "detector-status";
 
-  const searchLabel = document.createElement("label");
-  searchLabel.htmlFor = "model-registry-search";
-  searchLabel.textContent = t("modelRegistrySearchLabel");
-  const search = document.createElement("input");
-  search.type = "search";
-  search.id = searchLabel.htmlFor;
-  search.placeholder = t("modelRegistrySearchPlaceholder");
-  const searchButton = smallButton("default");
-  searchButton.textContent = t("modelRegistrySearch");
-  const searchRow = document.createElement("div");
-  searchRow.className = "detector-actions";
-  searchRow.append(search, searchButton);
-  const results = document.createElement("ul");
-  results.className = "model-registry-results";
-
-  const linkLabel = document.createElement("label");
-  linkLabel.htmlFor = "model-registry-link";
-  linkLabel.textContent = t("modelRegistryAddHfLabel");
-  const linkBox = document.createElement("input");
-  linkBox.type = "url";
-  linkBox.id = linkLabel.htmlFor;
-  linkBox.placeholder = t("modelRegistryAddHfPlaceholder");
-  const linkButton = smallButton("default");
-  linkButton.textContent = t("modelRegistryAddHf");
-  const linkRow = document.createElement("div");
-  linkRow.className = "detector-actions";
-  linkRow.append(linkBox, linkButton);
-  const note = document.createElement("span");
-  note.setAttribute("role", "status");
-  note.className = "detector-status";
-  host.append(choice, error, searchLabel, searchRow, results, linkLabel, linkRow, note);
+  const catalogLabel = document.createElement("h3");
+  catalogLabel.id = "model-catalog-heading";
+  catalogLabel.textContent = t("modelCatalogLabel");
+  const catalog = document.createElement("ul");
+  catalog.className = "model-catalog";
+  catalog.setAttribute("aria-labelledby", catalogLabel.id);
+  host.append(choice, error, catalogLabel, catalog);
 
   let entries: ModelRegistryEntry[] = [];
   let activeId = defaultEntry.id;
-  let busy = false;
+  const busyRows = new Set<string>();
+
+  function paintCatalog(): void {
+    const added = new Set(entries.map((e) => `${e.release.repository}@${e.release.release}`));
+    catalog.replaceChildren(...modelCatalog.map((item) => {
+      const row = document.createElement("li");
+      row.className = "model-catalog-row";
+      const title = document.createElement("span");
+      title.className = "model-catalog-title";
+      title.textContent = item.label;
+      const meta = document.createElement("span");
+      meta.className = "model-catalog-meta";
+      const bits = [item.description, `${formatBytes(item.approxSizeBytes)} · ${item.releaseDate}`];
+      meta.textContent = bits.join("  ");
+      const add = smallButton("default");
+      add.dataset.catalog = catalogKey(item);
+      const state = catalogRowState(item, added, busyRows);
+      if (state === "added") {
+        add.textContent = t("modelCatalogAdded");
+        add.disabled = true;
+      } else if (state === "busy") {
+        add.textContent = t("modelCatalogDownloading");
+        add.disabled = true;
+      } else {
+        add.textContent = t("modelCatalogDownload");
+      }
+      row.append(title, meta, add);
+      return row;
+    }));
+  }
 
   function paint(): void {
     const single = entries.length <= 1;
     select.hidden = single;
-    select.disabled = busy || entries.length === 0;
-    searchButton.disabled = busy;
-    linkButton.disabled = busy;
+    select.disabled = entries.length === 0 || busyRows.size > 0;
     select.replaceChildren(...entries.map((e) => new Option(entryLabel(e), e.id)));
     const current = entries.find((e) => e.id === activeId) ?? entries[0];
     select.value = current?.id ?? "";
     active.hidden = single;
     active.textContent = current ? entryLabel(current) : "";
+    paintCatalog();
   }
 
   async function refresh(): Promise<void> {
@@ -172,90 +173,35 @@ export function mountModelRegistry(host: HTMLElement): { refresh(): Promise<void
     paint();
   }
 
-  function renderResults(models: HubModelSummary[]): void {
-    results.replaceChildren(...models.map((model) => {
-      const item = document.createElement("li");
-      item.className = "model-registry-result";
-      const title = document.createElement("span");
-      title.className = "model-registry-id";
-      title.textContent = model.id;
-      const meta = document.createElement("span");
-      meta.className = "model-registry-meta";
-      const bits = [
-        model.lastModified ? new Date(model.lastModified).toISOString().slice(0, 10) : model.createdAt.slice(0, 10),
-        t("modelRegistryDownloads", model.downloads),
-      ];
-      meta.textContent = bits.join(" · ");
-      const add = smallButton("default");
-      add.textContent = t("modelRegistryCardAdd");
-      add.addEventListener("click", async () => {
-        if (busy) return;
-        busy = true;
-        error.textContent = "";
-        note.textContent = "";
-        paint();
-        const out = await downloadAndAdd(model.id);
-        busy = false;
-        if (out.ok) note.textContent = t("modelRegistryAdded", out.label);
-        else error.textContent = out.error;
-        await refresh();
-      });
-      item.append(title, meta, add);
-      return item;
-    }));
-  }
-
-  async function runSearch(): Promise<void> {
-    if (busy) return;
-    const query = search.value.trim();
-    if (!query) { results.replaceChildren(); return; }
-    busy = true;
+  async function downloadEntry(item: ModelCatalogEntry): Promise<void> {
+    const key = catalogKey(item);
+    busyRows.add(key);
     error.textContent = "";
-    note.textContent = "";
-    paint();
-    try {
-      renderResults(await searchDetectorModels(query, AbortSignal.timeout(15000)));
-      if (results.childElementCount === 0) error.textContent = t("modelRegistryNoResults");
-    } catch {
-      error.textContent = t("modelRegistrySearchFailed");
-    }
-    busy = false;
-    paint();
-  }
-
-  async function downloadFromLink(): Promise<void> {
-    if (busy) return;
-    const repoId = repositoryFromHfUrl(linkBox.value);
-    if (!repoId) { error.textContent = t("modelRegistryBadHfLink"); return; }
-    busy = true;
-    error.textContent = "";
-    note.textContent = "";
-    paint();
-    const out = await downloadAndAdd(repoId);
-    busy = false;
-    if (out.ok) note.textContent = t("modelRegistryAdded", out.label);
-    else error.textContent = out.error;
-    linkBox.value = "";
+    paintCatalog();
+    const out = await downloadAndAdd(item.repoId, item.releaseRef);
+    busyRows.delete(key);
+    if (!out.ok) error.textContent = out.error;
     await refresh();
   }
 
   select.addEventListener("change", async () => {
-    if (busy) return;
+    if (busyRows.size > 0) return;
     const entry = entries.find((e) => e.id === select.value);
     if (!entry) return;
-    busy = true;
     error.textContent = "";
-    paint();
     const out = await switchRelease(entry.release);
-    busy = false;
     if (!out.ok) error.textContent = out.error ?? t("engineSwitchFailed");
     await refresh();
   });
 
-  searchButton.addEventListener("click", runSearch);
-  search.addEventListener("keydown", (e) => { if (e.key === "Enter") runSearch(); });
-  linkButton.addEventListener("click", downloadFromLink);
-  linkBox.addEventListener("keydown", (e) => { if (e.key === "Enter") downloadFromLink(); });
+  catalog.addEventListener("click", (e) => {
+    const button = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-catalog]");
+    if (!button) return;
+    const item = modelCatalog.find((c) => catalogKey(c) === button.dataset.catalog);
+    if (!item) return;
+    if (busyRows.has(catalogKey(item))) return;
+    void downloadEntry(item);
+  });
 
   watchRegistry((next) => { entries = next; paint(); });
   refresh();

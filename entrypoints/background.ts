@@ -370,7 +370,7 @@ export default defineBackground(() => {
       try {
         const setup = (message as { setup?: boolean }).setup === true;
         const signal=AbortSignal.timeout(setup ? 6000 : 30000);
-        if (setup) return {ok:true,value:await setupCatalog(detectorRepo, signal)};
+        if (setup) return {ok:true,value:await setupCatalog(detectorRepo, undefined, signal)};
         return {ok:true,value:ref ? await resolveDetectorRelease(ref,signal,undefined,detectorRepo) : await listDetectorReleases(detectorRepo, signal)};
       } catch {return {ok:false};}
     }

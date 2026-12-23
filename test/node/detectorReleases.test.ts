@@ -6,10 +6,8 @@ import {
   detectorBytes,
   listDetectorReleases,
   releaseName,
-  repositoryFromHfUrl,
   resolveDetectorRelease,
   restoreRelease,
-  searchDetectorModels,
   detectorRevisionUrl,
   validRelease,
 } from "../../lib/detectorReleases";
@@ -223,31 +221,6 @@ describe("dated detector releases", () => {
       pin.files.map(f => `https://huggingface.co/acme/detector/resolve/${revision}/${f.path}`),
     );
     expect(detectorRevisionUrl(revision, "acme/detector")).toBe(`https://huggingface.co/acme/detector/tree/${revision}`);
-  });
-  it("parses search results and rejects a non-list or malformed reply", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async () => Response.json([
-        { id: "acme/anagram-detector", createdAt: "2026-12-01T00:00:00.000Z", lastModified: "2026-12-02T00:00:00.000Z", downloads: 42, private: false },
-        { id: "secret/detector", createdAt: "2026-12-01T00:00:00.000Z", private: true },
-        { id: "not-a-valid-id", createdAt: "2026-12-01T00:00:00.000Z" },
-        { id: "cal-data-audit/anagram-detector", createdAt: "2026-12-03T00:00:00.000Z", downloads: 1558 },
-      ])),
-    );
-    const found = await searchDetectorModels("anagram");
-    expect(found.map(m => m.id)).toEqual(["acme/anagram-detector", "cal-data-audit/anagram-detector"]);
-    expect(found[0]).toMatchObject({ downloads: 42, lastModified: "2026-12-02T00:00:00.000Z" });
-    const fetcher = vi.fn(async () => Response.json({ not: "a list" }));
-    vi.stubGlobal("fetch", fetcher);
-    await expect(searchDetectorModels("x")).rejects.toThrow("not a list");
-  });
-  it("extracts a repository id from a pasted HF link or bare id", () => {
-    expect(repositoryFromHfUrl("acme/detector")).toBe("acme/detector");
-    expect(repositoryFromHfUrl("https://huggingface.co/acme/detector")).toBe("acme/detector");
-    expect(repositoryFromHfUrl("https://huggingface.co/acme/detector/tree/main")).toBe("acme/detector");
-    expect(repositoryFromHfUrl("https://other.example/repo")).toBeNull();
-    expect(repositoryFromHfUrl("not a link")).toBeNull();
-    expect(repositoryFromHfUrl("")).toBeNull();
   });
   it("keeps three-class verdicts and historical reading statistics distinct", () => {
     const r = { id: "p", bucket: 1, probs: [0, 1, 0], score: 0.5 };

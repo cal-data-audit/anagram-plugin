@@ -40,7 +40,7 @@ downloads, into the extension's own storage.
 | `lib/pdf/loader.ts` | `fetch(` | reads an online PDF only after the private loader validates its one-use source ticket and current website access; rejects redirects | the exact authorized original HTTP(S) PDF URL, with normal browser credentials and no referrer |
 | `lib/pdf/loader.ts` | `XMLHttpRequest` | reads bytes for an authorized local PDF after checking file access, size and PDF signature | the exact authorized local file URL; remote-host file URLs are rejected |
 | `lib/lazy.ts` | `import(` | loads one of the vendored chunks that ship inside the extension (DOMPurify, the diagnostics chunk, the surfaces chunk, pdf.js) | `chrome-extension://<this extension>/vendor/…` |
-| `lib/detectorReleases.ts` | `fetch(` | lists dated releases, resolves the selected revision and file hashes from the repository a release manifests names (the pinned one by default, any conforming Hugging Face repository for a model added from Settings), and searches the Hugging Face model catalog | the Hugging Face repository API, release metadata and the model search endpoint |
+| `lib/detectorReleases.ts` | `fetch(` | lists dated releases and resolves the selected revision and file hashes from the repository a curated or saved release names (the pinned one by default, any conforming Hugging Face repository) | the Hugging Face repository API and release metadata |
 | `lib/webengine/download.ts` | `fetch(` | downloads the pinned model files once, resumably, verifying each against its pinned SHA-256 as it streams; anonymous, no credentials, no referrer; and reads lid.176.ftz, which the package ships, checking it against its pinned SHA-256 whenever the model loads (the in-browser engine only) | the exact pinned addresses in `lib/webengine/pin.ts`: the selected detector revision on huggingface.co, following its storage redirect, and `chrome-extension://<this extension>/vendor/engine/lid.176.ftz` |
 | `lib/ui/deviceInputs.ts` | `fetch(` | the test build only (absent from the shipping bundles): reads the stand-in device a suite put beside the pages | `chrome-extension://<this extension>/test-device.json` |
 | `lib/webengine/session.ts` | `import(` | loads ONNX Runtime Web, which ships inside the extension, into the engine's worker | `chrome-extension://<this extension>/vendor/engine/ort.jspi.min.mjs` |
@@ -104,7 +104,6 @@ reader hands it; the document's bytes are copied into it and nowhere else.
 | `lib/pdf/structured.ts` | `https://github.com/zotero/structured-document-text` | the attribution of the glyph-map decoding adapted from Zotero's library, in a comment |
 | `lib/detectorReleases.ts` | `https://huggingface.co/` | metadata for the selected release and its revision link, opened by the reader in Settings |
 | `lib/detectorReleases.ts` | `https://huggingface.co/api/models/` | branches, tags and file hashes, per the repository the release names |
-| `lib/detectorReleases.ts` | `https://huggingface.co/api/models?` | full-text search of the public Hugging Face model catalog, from the Settings discovery box |
 | `lib/webengine/pin.ts` | `https://huggingface.co/` | builds the pinned modelkit files' download addresses (the selected detector repository and revision), the native installer's |
 | `lib/webengine/emoji.ts` | `https://github.com/carpedm20/emoji` | the attribution of the emoji tokenizer port, in a comment |
 | `lib/webengine/fasttext.ts` | `https://github.com/facebookresearch/fastText` | the attribution of the fastText prediction port, in a comment |
@@ -151,7 +150,7 @@ Nothing is written to `storage.sync` or `storage.managed`. Browser-session stora
 | `engine` | the engine the user chose, `native` or `inbrowser`; unset until the setup page or Settings has one |
 | `engineTier` | browser engine precision, fallback setting and the validated manifest when setup selects a different detector from the one shipped with the extension |
 | `nativeSetupRelease` | the selected detector commit and file checksums used to prepare the local engine installation command |
-| `modelRegistry` | the detector model registry: the pinned release plus any detector-release manifests a person added from Settings (by discovering a Hugging Face repository or pasting one of its links), each revalidated against the current validators on read |
+| `modelRegistry` | the detector model registry: the pinned release plus any detector-release manifests a person added from the curated model catalog in Settings, each revalidated against the current validators on read |
 | `enabled` | the master switch |
 | `siteOverrides` | per-site on/off rules, as hostnames the user chose |
 | `showHighlights` | whether analyzed text is underlined in place |

@@ -140,14 +140,26 @@ export interface SetupCatalog {
 }
 
 /** The Hub exposes revision metadata even when a gated repository restricts its refs. */
-export async function setupCatalog(repository = detectorRepo, signal?: AbortSignal): Promise<SetupCatalog> {
+export async function setupCatalog(
+  repository = detectorRepo,
+  ref?: ReleaseRef,
+  signal?: AbortSignal,
+): Promise<SetupCatalog> {
   const [refs, info] = await Promise.all([
     listDetectorReleases(repository, signal).catch(() => null),
     revisionInfo("default", repository, signal).catch(() => null),
   ]);
   const choices = [...(refs ?? [])];
   let recommended: DetectorRelease | null = null;
-  if (info && commit.test(info.sha)) {
+  if (ref) {
+    // A curated entry names an exact release; the pinned pair resolves offline, the rest
+    // go through the same validators as any other release.
+    if (ref.release === initial.release && ref.revision === initial.revision && repository === detectorRepo) {
+      recommended = initial;
+    } else {
+      recommended = await resolveDetectorRelease(ref, signal, info ?? undefined, repository).catch(() => null);
+    }
+  } else if (info && commit.test(info.sha)) {
     let ref = choices.find(r => r.revision === info.sha) ?? (info.sha === initial.revision ? initial : null);
     // A maintainer can move the default branch before creating its dated tag.
     if (!ref) {
@@ -220,65 +232,4 @@ export async function resolveDetectorRelease(
     {minBrowserMemoryGiB: Math.max(4, minimumModelMemoryGiB(qwenCpuWeightBytes(config.layer_types)))} : {}) };
   if (!validRelease(pin)) throw new Error("Invalid release files");
   return pin;
-}
-export interface HubModelSummary {
-  id: string;
-  createdAt: string;
-  lastModified?: string;
-  downloads: number;
-}
-
-/** The category the HF models API can filter on (a tag the repo lists, e.g. `safetensors`). */
-type HubFilter =
-  | "safetensors"
-  | "authorship-detection";
-
-/** One search-result card, or null when the candidate is a private or gated repository.
- *  `full=true` adds `lastModified` and `sha` to the compact list entry. */
-function asHubModel(value: unknown): HubModelSummary | null {
-  if (!value || typeof value !== "object") return null;
-  const m = value as Record<string, unknown>;
-  if (typeof m.id !== "string" || !validRepoId(m.id)) return null;
-  if (m.private === true || m.gated === true) return null;
-  return {
-    id: m.id,
-    createdAt: typeof m.createdAt === "string" ? m.createdAt : "",
-    lastModified: typeof m.lastModified === "string" ? m.lastModified : undefined,
-    downloads: Number.isSafeInteger(m.downloads) ? (m.downloads as number) : 0,
-  };
-}
-
-/**
- * Full-text search over public Hugging Face models. The Hub has no tag for anagram
- * detectors, so there is no exact filter: `search` matches the repository name and the
- * `filter` param only narrows to tags a repo already lists. Scans are not possible;
- * the caller must know or guess an owner or a name.
- */
-export async function searchDetectorModels(
-  query: string,
-  signal?: AbortSignal,
-  filter?: HubFilter,
-  limit = 20,
-): Promise<HubModelSummary[]> {
-  const params = new URLSearchParams({ search: query, limit: String(limit), full: "true" });
-  if (filter) params.set("filter", filter);
-  const bytes = await read(`https://huggingface.co/api/models?${params}`, 2 ** 20, signal);
-  const data = JSON.parse(new TextDecoder().decode(bytes));
-  if (!Array.isArray(data)) throw new Error("Hugging Face search reply is not a list");
-  return data.map(asHubModel).filter((m): m is HubModelSummary => m !== null);
-}
-
-/** Extract an owner/name repository id from a pasted HF model link or bare id, else null. */
-export function repositoryFromHfUrl(value: string): string | null {
-  const trimmed = value.trim().replace(/\/+$/, "");
-  if (validRepoId(trimmed)) return trimmed;
-  try {
-    const url = new URL(trimmed);
-    if (url.hostname !== "huggingface.co") return null;
-    const [owner, name] = url.pathname.split("/").filter(Boolean);
-    if (!owner || !name) return null;
-    return validRepoId(`${owner}/${name}`) ? `${owner}/${name}` : null;
-  } catch {
-    return null;
-  }
 }
